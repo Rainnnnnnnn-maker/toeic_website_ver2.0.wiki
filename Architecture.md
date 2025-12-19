@@ -32,27 +32,22 @@
 | テスト（任意） | Vitest | ^4.0.15 | ユニットテスト実行基盤（本プロジェクト方針は手動テスト） |
 
 ### 1.3 システムアーキテクチャ概要図
-```mermaid
-flowchart LR
-  U[ユーザー（ブラウザ）]
-  N[Next.js（App Router）]
-  P[ページ（/ , /words/[word]）]
-  A1[API: GET /api/words/[word]]
-  A2[API: POST /api/tts]
-  D[単語ソース: .doc/word.txt]
-  R[(Upstash Redis)]
-  G[Google Gemini API]
-  T[Google Text-to-Speech API]
-
-  U -->|閲覧| P
-  P --> N
-  U -->|単語詳細取得| A1
-  A1 -->|単語存在確認| D
-  A1 -->|キャッシュ参照/保存| R
-  A1 -->|未キャッシュ時に生成| G
-
-  U -->|発音生成| A2
-  A2 --> T
+```
+ユーザー（ブラウザ）
+  └─ 表示・操作
+       └─ Next.js（App Router）
+            ├─ ページ
+            │    ├─ /        （トップ・一覧）
+            │    └─ /words/[word]（単語詳細）
+            │
+            └─ API
+                 ├─ GET /api/words/[word]
+                 │    ├─ .doc/word.txt で単語の存在確認（src/data/words.ts）
+                 │    ├─ Upstash Redis を参照（HITなら即返却）
+                 │    └─ MISS時に Google Gemini で詳細JSON生成→正規化→Redis保存
+                 │
+                 └─ POST /api/tts
+                      └─ Google Cloud Text-to-Speech を呼び出し、Base64音声(MP3)を返却
 ```
 
 ## 2. 基本仕様
@@ -331,4 +326,3 @@ export type WordDetails = {
 | 日付 | 版 | 変更者 | 変更内容 |
 |---|---|---|---|
 | 2025-12-19 | 1.0 | - | 初版作成 |
-
